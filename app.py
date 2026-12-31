@@ -125,7 +125,7 @@ k1.metric("Entry Enterprise Value", f"${results['entry_ev']}M", f"{entry_mult:.1
 k2.metric("Sponsor Equity Check", f"${results['sponsor_equity']}M", f"{100 - debt_pct}% Equity")
 k3.metric("Year 5 Exit EV", f"${results['exit_ev']}M", f"{exit_mult:.1f}x Exit")
 k4.metric(
-    "Projected Net IRR",
+    "Projected Gross IRR",
     f"{results['irr_pct']}%",
     f"{results['irr_pct'] - 20.0:+.1f}% vs. 20% Hurdle",
 )
@@ -154,7 +154,7 @@ with tab1:
             go.Bar(
                 x=schedule_df["Year"],
                 y=schedule_df["Ending Debt ($M)"],
-                name="Ending Net Debt ($M)",
+                name="Ending Debt ($M)",
                 marker_color="#EF4444",
             )
         )
@@ -182,7 +182,7 @@ with tab1:
         st.info(
             f"**De-leveraging Summary:** Debt drops from **${results['initial_debt']}M** "
             f"at entry to **${results['exit_debt']}M** by Year 5 "
-            f"({schedule_df.iloc[-1]['Net Leverage (Debt/EBITDA)']}x Net Debt/EBITDA)."
+            f"({schedule_df.iloc[-1]['Net Leverage (Debt/EBITDA)']}x Debt/EBITDA)."
         )
 
     st.subheader("Projected 5-Year LBO Operating & Debt Schedule")
@@ -216,17 +216,21 @@ with tab2:
         fig_bridge = go.Figure(
             go.Waterfall(
                 orientation="v",
-                measure=["relative", "relative", "relative", "total"],
+                measure=["relative"] * 5 + ["total"],
                 x=[
                     "EBITDA Growth",
                     "Multiple Expansion",
                     "Debt Paydown",
+                    "Cash Built",
+                    "Fees",
                     "Total Value Created",
                 ],
                 y=[
                     attr["EBITDA Growth ($M)"],
                     attr["Multiple Expansion ($M)"],
                     attr["Debt De-leveraging ($M)"],
+                    attr["Cash Built ($M)"],
+                    attr["Transaction Fees ($M)"],
                     sum(attr.values()),
                 ],
                 connector={"line": {"color": "#6B7280"}},
