@@ -6,7 +6,7 @@ for zero-dependency live demos.
 """
 
 from typing import Dict, List, Optional
-import os
+import re
 
 
 RISK_TAXONOMY = {
@@ -43,6 +43,11 @@ STRENGTH_SIGNALS = [
 ]
 
 
+def _found(keyword: str, text: str) -> bool:
+    """Match whole words only, so "arr" does not match "barrier"."""
+    return re.search(rf"\b{re.escape(keyword)}s?\b", text) is not None
+
+
 def analyze_due_diligence(text: str) -> Dict:
     """
     Scans data-room commentary for PE red flags and positive thesis drivers.
@@ -53,7 +58,7 @@ def analyze_due_diligence(text: str) -> Dict:
     total_risk_score = 15  # Baseline operational risk
 
     for category, rule in RISK_TAXONOMY.items():
-        matched = [kw for kw in rule["keywords"] if kw in lower_text]
+        matched = [kw for kw in rule["keywords"] if _found(kw, lower_text)]
         if matched:
             total_risk_score += rule["weight"]
             detected_risks.append({
@@ -65,7 +70,7 @@ def analyze_due_diligence(text: str) -> Dict:
 
     detected_strengths: List[str] = []
     for label, keywords in STRENGTH_SIGNALS:
-        if any(kw in lower_text for kw in keywords):
+        if any(_found(kw, lower_text) for kw in keywords):
             detected_strengths.append(label)
             total_risk_score = max(10, total_risk_score - 4)
 
@@ -101,10 +106,10 @@ def generate_ic_memo(
 ) -> str:
     """
     Generates an executive Private Equity Investment Committee (IC) Memo.
-    Uses Gemini 2.5 Flash if an API key is supplied; otherwise builds a crisp
+    Uses Gemini if an API key is supplied; otherwise builds a crisp
     structured memo using the quantitative & NLP outputs.
     """
-    key = api_key or os.getenv("GEMINI_API_KEY")
+    key = api_key  # only the visitor's own key, never the owner's
 
     if key:
         try:
@@ -132,7 +137,7 @@ def generate_ic_memo(
             Keep it sharp, quantitative, and under 350 words.
             """
             response = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash-lite",
                 contents=prompt,
             )
             if response and response.text:
@@ -168,7 +173,7 @@ def generate_ic_memo(
 
 ### 1. Transaction & Return Summary
 - **Entry Enterprise Value:** ${lbo_results['entry_ev']}M (Initial Debt: ${lbo_results['initial_debt']}M | Sponsor Equity: ${lbo_results['sponsor_equity']}M)
-- **Projected 5-Year Exit:** ${lbo_results['exit_ev']}M EV | **Net IRR: {lbo_results['irr_pct']}%** | **MOIC: {lbo_results['moic']}x**
+- **Projected 5-Year Exit:** ${lbo_results['exit_ev']}M EV | **Gross IRR: {lbo_results['irr_pct']}%** | **MOIC: {lbo_results['moic']}x**
 - **Diligence Risk Rating:** {dd_results['risk_score']}/100 (*{dd_results['risk_tier']}*) — {pricing_note}
 
 ### 2. Core Investment Thesis
