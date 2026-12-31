@@ -132,6 +132,7 @@ def run_lbo_model(assumptions: DealAssumptions) -> Dict:
     records: List[Dict] = []
     prev_rev = assumptions.ltm_revenue
     beg_debt = initial_debt
+    cash = 0.0  # cash kept after debt repayment
 
     for yr in years:
         rev = prev_rev * (1.0 + assumptions.rev_growth)
@@ -161,8 +162,9 @@ def run_lbo_model(assumptions: DealAssumptions) -> Dict:
             revolver_draw = abs(remaining_fcf)
 
         end_debt = max(0.0, beg_debt - mandatory_amort - cash_sweep + revolver_draw)
+        cash += max(0.0, remaining_fcf - cash_sweep)
         implied_ev = ebitda * assumptions.exit_multiple
-        implied_equity = max(0.0, implied_ev - end_debt)
+        implied_equity = max(0.0, implied_ev - end_debt + cash)
 
         records.append({
             "Year": f"Year {yr}",
@@ -176,6 +178,7 @@ def run_lbo_model(assumptions: DealAssumptions) -> Dict:
             "Beginning Debt ($M)": round(beg_debt, 2),
             "Debt Paydown ($M)": round(beg_debt - end_debt, 2),
             "Ending Debt ($M)": round(end_debt, 2),
+            "Cash Balance ($M)": round(cash, 2),
             "Implied Equity Value ($M)": round(implied_equity, 2),
             "Net Leverage (Debt/EBITDA)": round(end_debt / ebitda, 2) if ebitda > 0 else 0.0,
         })
@@ -189,7 +192,7 @@ def run_lbo_model(assumptions: DealAssumptions) -> Dict:
     exit_ebitda = schedule_df.iloc[-1]["EBITDA ($M)"]
     exit_debt = schedule_df.iloc[-1]["Ending Debt ($M)"]
     exit_ev = exit_ebitda * assumptions.exit_multiple
-    exit_equity = exit_ev - exit_debt
+    exit_equity = exit_ev - exit_debt + cash
 
     if sponsor_equity > 0 and exit_equity > 0:
         moic = exit_equity / sponsor_equity
@@ -227,6 +230,8 @@ def run_lbo_model(assumptions: DealAssumptions) -> Dict:
             "EBITDA Growth ($M)": round(ebitda_growth_impact, 2),
             "Multiple Expansion ($M)": round(multiple_expansion_impact, 2),
             "Debt De-leveraging ($M)": round(debt_paydown_impact, 2),
+            "Cash Built ($M)": round(cash, 2),
+            "Transaction Fees ($M)": round(-tx_fees, 2),
         },
     }
 
